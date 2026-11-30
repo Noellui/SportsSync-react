@@ -44,10 +44,9 @@ export function HomePage() {
     return () => clearInterval(t);
   }, []);
 
-  const { data: sports = [] } = useSports();
+  const { data: sports = [], isLoading: sportsLoading } = useSports();
   const { data: turfs, isLoading, isError, refetch, error } = useTurfs({
     sportId: selectedSport ?? undefined,
-    query: search || undefined,
     maxPrice: maxPrice < 2000 ? maxPrice : undefined,
     minRating: minRating || undefined,
   });
@@ -58,7 +57,11 @@ export function HomePage() {
     [bookings],
   );
 
-  const featured = turfs?.slice(0, 4) ?? [];
+  const featured = (turfs ?? []).flatMap((turf) => sports
+    .filter((sport) => turf.sport_ids.includes(sport.sport_id)
+      && (!selectedSport || sport.sport_id === selectedSport)
+      && (!search || `${sport.sport_name} ${turf.turf_name} ${turf.address}`.toLowerCase().includes(search.toLowerCase())))
+    .map((sport) => ({ turf, sport })));
 
   const firstName = user?.full_name.split(' ')[0] ?? 'Player';
 
@@ -167,7 +170,7 @@ export function HomePage() {
       {/* Featured */}
       <section aria-label="Manjalpur Sports">
         <SectionHeader title="Play at Manjalpur Sports" href="/home/turfs" />
-        {isLoading ? (
+        {isLoading || sportsLoading ? (
           <div className="no-scrollbar flex gap-4 overflow-x-auto px-5">
             {[1, 2, 3].map((i) => (
               <div key={i} className="w-[260px] shrink-0 space-y-2">
@@ -188,8 +191,8 @@ export function HomePage() {
           />
         ) : (
           <div className="no-scrollbar flex gap-4 overflow-x-auto px-5">
-            {featured.map((t) => (
-              <TurfCard key={t.turf_id} turf={t} layoutId={`turf-img-${t.turf_id}`} />
+            {featured.map(({ turf, sport }) => (
+              <TurfCard key={`${turf.turf_id}-${sport.sport_id}`} turf={turf} sportId={sport.sport_id} layoutId={`turf-img-${turf.turf_id}-${sport.sport_id}`} />
             ))}
           </div>
         )}

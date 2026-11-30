@@ -35,6 +35,17 @@ export interface DB {
 
 const LS_KEY = 'sportssync_db_v1';
 const SINGLE_VENUE_KEY = 'sportssync_single_venue_v1';
+const FRIEND_SEED_KEY = 'sportssync_friend_seed_v1';
+
+const previousSeedIdentities = [
+  { id: 'u_noel', name: 'Noel Louis', email: 'noellouis2005@gmail.com' },
+  { id: 'u_p1', name: 'Aarav Patel', email: 'aarav.p@example.com' },
+  { id: 'u_p2', name: 'Ishita Rao', email: 'ishita.r@example.com' },
+  { id: 'u_p3', name: 'Kabir Shah', email: 'kabir.s@example.com' },
+  { id: 'u_p4', name: 'Meera Joshi', email: 'meera.j@example.com' },
+  { id: 'u_p5', name: 'Rohan Mehta', email: 'rohan.m@example.com' },
+  { id: 'u_p6', name: 'Sana Khan', email: 'sana.k@example.com' },
+];
 
 export function migrateSingleVenue(source: DB): DB {
   const migrated = structuredClone(source);
@@ -93,6 +104,17 @@ function loadDB(): DB {
       parsed = migrateSingleVenue(parsed);
       localStorage.setItem(LS_KEY, JSON.stringify(parsed));
       localStorage.setItem(SINGLE_VENUE_KEY, '1');
+    }
+    if (!localStorage.getItem(FRIEND_SEED_KEY)) {
+      for (const previous of previousSeedIdentities) {
+        const user = parsed.users.find((item) => item.user_id === previous.id);
+        const replacement = seedUsers.find((item) => item.user_id === previous.id);
+        if (!user || !replacement) continue;
+        if (user.full_name === previous.name) user.full_name = replacement.full_name;
+        if (user.email === previous.email) user.email = replacement.email;
+      }
+      localStorage.setItem(LS_KEY, JSON.stringify(parsed));
+      localStorage.setItem(FRIEND_SEED_KEY, '1');
     }
     for (const slot of seedHistoricalSlots) {
       if (!parsed.slots.some((existing) => existing.slot_id === slot.slot_id)) parsed.slots.push({ ...slot });

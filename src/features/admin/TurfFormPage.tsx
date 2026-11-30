@@ -8,7 +8,6 @@ import { GlassCard } from '../../core/components/GlassCard';
 import { Skeleton } from '../../core/components/Skeleton';
 import { ErrorState } from '../../core/components/ErrorState';
 import { clsx } from 'clsx';
-import { TurfImagePicker } from './TurfImagePicker';
 import { queryClient } from '../../data/store/queryClient';
 
 export function TurfFormPage() {
@@ -109,14 +108,12 @@ export function TurfFormPage() {
               })}
             </div>
           </div>
-          <TurfImagePicker images={form.image_urls} primaryImage={form.primary_image} onChange={(images, primaryImage) => setForm(f => ({ ...f, image_urls: images, primary_image: primaryImage }))} />
           {
             <div>
               <p className="mb-2 text-[12.5px] font-medium text-muted">Status</p>
               <select value={form.turf_status} onChange={e => setForm({...form, turf_status: e.target.value as any})} className="h-12 w-full rounded-2xl border border-line bg-elevated px-4 text-[15px] text-text">
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
-                <option value="maintenance">Maintenance</option>
               </select>
             </div>
           }

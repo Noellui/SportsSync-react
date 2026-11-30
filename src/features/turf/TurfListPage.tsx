@@ -9,19 +9,23 @@ import { ErrorState } from '../../core/components/ErrorState';
 import { EmptyState } from '../../core/components/EmptyState';
 import { PrimaryButton } from '../../core/components/PrimaryButton';
 import { clsx } from 'clsx';
-import { db } from '../../data/repositories/db';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../../data/api/client';
+import type { ApiTeam } from '../../data/api/types';
 
 export function TurfListPage() {
   const location = useLocation();
   const state = (location.state ?? {}) as { sportId?: string; sportName?: string };
   const teamId = new URLSearchParams(location.search).get('teamId');
-  const teamSportId = db.teams.find((team) => team.team_id === teamId)?.sport_id;
-  const [sportId, setSportId] = useState<string | null>(teamSportId ?? state.sportId ?? null);
+  const { data: teamResult } = useQuery({ queryKey: ['turfTeam', teamId], enabled: !!teamId,
+    queryFn: () => api<{ team: ApiTeam }>(`/teams/${encodeURIComponent(teamId!)}`) });
+  const teamSportId = teamResult?.team.sport_id;
+  const [sportId, setSportId] = useState<string | null>(state.sportId ?? null);
   const [query, setQuery] = useState('');
 
   const { data: sports = [] } = useSports();
   const { data: turfs, isLoading, isError, refetch, error } = useTurfs({
-    sportId: sportId ?? undefined,
+    sportId: teamSportId ?? sportId ?? undefined,
     query: query || undefined,
   });
 
@@ -83,7 +87,7 @@ export function TurfListPage() {
         />
       ) : (
         <div className="space-y-3">
-          {turfs.map((t) => <TurfCard key={t.turf_id} turf={t} horizontal />)}
+          {turfs.map((t) => <TurfCard key={t.turf_id} turf={t} sportId={sportId ?? teamSportId} horizontal />)}
         </div>
       )}
     </div>

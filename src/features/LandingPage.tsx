@@ -44,9 +44,9 @@ export function LandingPage() {
           <motion.h1 {...reveal} className="max-w-[1250px] font-display text-[clamp(3.25rem,11vw,10rem)] font-semibold leading-[0.9] tracking-[-0.065em]">
             Book your <span className="inline-block h-[0.75em] w-[1.45em] overflow-hidden rounded-[0.18em] align-[-0.04em]"><img src="/images/login_hero.jpg" alt="People playing on a sports field" className="h-full w-full object-cover" /></span> next game.
           </motion.h1>
-          <div className="mt-10 flex max-w-[760px] flex-col gap-7 md:flex-row md:items-end md:justify-between">
+          <div className="mt-10 flex w-full flex-col gap-7 md:flex-row md:items-end md:justify-between">
             <p className="max-w-[490px] text-base leading-7 text-muted md:text-lg">SportsSync by Manjalpur Sports helps players in Vadodara find a place to play, build a team, book a time, and keep everyone’s share in one place.</p>
-            <Link to="/register" className="inline-flex min-h-14 shrink-0 items-center justify-center gap-3 rounded-full bg-primary px-7 text-sm font-bold text-on-primary transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">Create account <ArrowRight size={17} aria-hidden /></Link>
+            <Link to="/register" className="inline-flex min-h-14 shrink-0 self-end items-center justify-center gap-3 rounded-full bg-primary px-7 text-sm font-bold text-on-primary transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">Create account <ArrowRight size={17} aria-hidden /></Link>
           </div>
         </section>
 

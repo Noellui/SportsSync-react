@@ -29,7 +29,7 @@ export function PrimaryButton({
     ghost: 'bg-elevated/60 text-text',
     danger: 'bg-danger/15 text-danger border border-danger/30',
   }[variant];
-  const s = size === 'lg' ? 'h-14 text-base' : 'h-12 text-sm';
+  const s = size === 'lg' ? 'h-12 text-[15px]' : 'h-11 text-sm';
   return (
     <button
       {...rest}
@@ -39,10 +39,10 @@ export function PrimaryButton({
         onClick?.(e);
       }}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-2xl font-semibold font-body',
+        'items-center justify-center gap-2 rounded-2xl px-5 font-semibold font-body',
         'transition-all duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
         'disabled:opacity-50 disabled:pointer-events-none min-h-11',
-        v, s, full && 'w-full', className,
+        v, s, full ? 'mx-auto flex w-fit min-w-[180px] max-w-full' : 'inline-flex', className,
       )}
     >
       {loading ? (

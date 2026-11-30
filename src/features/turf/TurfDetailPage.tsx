@@ -14,7 +14,10 @@ import { ErrorState } from '../../core/components/ErrorState';
 import { PrimaryButton } from '../../core/components/PrimaryButton';
 import { BottomSheet } from '../../core/components/BottomSheet';
 import type { TurfSlot } from '../../data/models/turfSlot';
-import { db } from '../../data/repositories/db';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../../data/api/client';
+import type { ApiTeam } from '../../data/api/types';
+import { sportImageForId } from '../home/sportImages';
 
 const amenities = [
   { icon: Car, label: 'Parking' },
@@ -24,14 +27,15 @@ const amenities = [
   { icon: DoorOpen, label: 'Changing room' },
 ];
 
-function SlotPicker({ turfId, sports, onDone }: {
+function SlotPicker({ turfId, sports, initialSportId, onDone }: {
   turfId: string;
   sports: { sport_id: string; sport_name: string }[];
+  initialSportId?: string;
   onDone: (slotIds: string[]) => void;
 }) {
   const days = nextBookingDays();
   const [date, setDate] = useState(days[0]);
-  const [sportId, setSportId] = useState(sports[0]?.sport_id ?? '');
+  const [sportId, setSportId] = useState(initialSportId ?? sports[0]?.sport_id ?? '');
   const [selected, setSelected] = useState<string[]>([]);
   const { data: slots = [], isLoading } = useTurfSlots(turfId, date, sportId);
 
@@ -160,6 +164,9 @@ export function TurfDetailPage() {
 
   const { data: turf, isLoading, isError, refetch, error } = useTurf(id);
   const { data: allSports = [] } = useSports();
+  const teamId = new URLSearchParams(location.search).get('teamId');
+  const { data: teamResult } = useQuery({ queryKey: ['turfTeam', teamId], enabled: !!teamId,
+    queryFn: () => api<{ team: ApiTeam }>(`/teams/${encodeURIComponent(teamId!)}`) });
 
   if (isLoading) {
     return (
@@ -174,10 +181,12 @@ export function TurfDetailPage() {
     return <ErrorState message={error?.message ?? 'Turf not found'} onRetry={() => refetch()} />;
   }
 
-  const images = turf.images.length ? turf.images : [];
   const openNow = isOpenNow(turf.opening_time, turf.closing_time);
-  const teamId = new URLSearchParams(location.search).get('teamId');
-  const teamSportId = db.teams.find((team) => team.team_id === teamId)?.sport_id;
+  const teamSportId = teamResult?.team.sport_id;
+  const requestedSportId = new URLSearchParams(location.search).get('sportId');
+  const selectedSportId = teamSportId ?? (requestedSportId && turf.sport_ids.includes(requestedSportId) ? requestedSportId : turf.sport_ids[0]);
+  const selectedSportImage = sportImageForId(selectedSportId);
+  const images = selectedSportImage ? [{ image_id: `sport-${selectedSportId}`, image_url: selectedSportImage }, ...turf.images] : turf.images;
   const turfSports = allSports.filter((s) => turf.sport_ids.includes(s.sport_id) && (!teamSportId || s.sport_id === teamSportId));
 
   const onSlotsPicked = (slotIds: string[]) => {
@@ -311,6 +320,7 @@ export function TurfDetailPage() {
         <SlotPicker
           turfId={turf.turf_id}
           sports={turfSports.map((s) => ({ sport_id: s.sport_id, sport_name: s.sport_name }))}
+          initialSportId={selectedSportId}
           onDone={onSlotsPicked}
         />
       </BottomSheet>

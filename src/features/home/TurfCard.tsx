@@ -4,36 +4,46 @@ import { Heart, MapPin, Star } from 'lucide-react';
 import { clsx } from 'clsx';
 import { inr } from '../../core/utils/format';
 import type { TurfWithExtras } from '../../data/repositories/turfRepository';
+import { sportImageForId } from './sportImages';
 
 export function TurfCard({
   turf,
   horizontal,
   layoutId,
+  sportId,
 }: {
   turf: TurfWithExtras;
   horizontal?: boolean;
   layoutId?: string;
+  sportId?: string | null;
 }) {
   const location = useLocation();
-  const destination = `/home/turf/${turf.turf_id}${location.search}`;
-  const img = turf.images.find((i) => i.is_primary)?.image_url ?? turf.images[0]?.image_url ?? '';
+  const params = new URLSearchParams(location.search);
+  if (sportId) params.set('sportId', sportId);
+  const destination = `/home/turf/${turf.turf_id}${params.size ? `?${params}` : ''}`;
+  const img = sportImageForId(sportId ?? turf.sport_ids[0]) ?? turf.images.find((i) => i.is_primary)?.image_url ?? turf.images[0]?.image_url ?? '';
+  const sportName = sportId ? sportId.replace('s_', '').replace(/^./, (letter) => letter.toUpperCase()) : '';
+  const imageAlt = sportId ? `${sportName} at ${turf.turf_name}` : '';
   const area = turf.address.split(',')[0];
+  const cardTitle = sportName || turf.turf_name;
+  const linkLabel = sportName ? `View ${sportName} at ${turf.turf_name}` : `View ${turf.turf_name}`;
 
   if (horizontal) {
     return (
-      <Link to={destination} className="block" aria-label={`View ${turf.turf_name}`}>
+      <Link to={destination} className="block" aria-label={linkLabel}>
         <motion.div
           whileTap={{ scale: 0.98 }}
           className="flex gap-3 rounded-[20px] border border-line bg-surface/70 p-3 backdrop-blur-sm"
         >
           <div className="relative h-[110px] w-[110px] shrink-0 overflow-hidden rounded-2xl">
-            <img src={img} alt="" className="h-full w-full object-cover" />
+            <img src={img} alt={imageAlt} className="h-full w-full object-cover" />
           </div>
           <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="truncate font-display text-[16px] font-semibold text-text">{turf.turf_name}</h3>
+                <h3 className="truncate font-display text-[16px] font-semibold text-text">{cardTitle}</h3>
               </div>
+              {sportId && <p className="text-[12px] text-muted">{turf.turf_name}</p>}
               <p className="mt-0.5 flex items-center gap-1 text-[12px] text-muted">
                 <MapPin size={12} aria-hidden /> {area}
               </p>
@@ -52,14 +62,14 @@ export function TurfCard({
   }
 
   return (
-    <Link to={destination} className="block shrink-0" aria-label={`View ${turf.turf_name}`}>
+    <Link to={destination} className="block shrink-0" aria-label={linkLabel}>
       <motion.div
         layoutId={layoutId}
         whileTap={{ scale: 0.98 }}
         className={clsx('w-[260px] overflow-hidden rounded-[20px] border border-line bg-surface/70 backdrop-blur-sm')}
       >
         <div className="relative h-[187px]">
-          <img src={img} alt="" className="h-full w-full object-cover" />
+          <img src={img} alt={imageAlt} className="h-full w-full object-cover" />
           <button
             type="button"
             aria-label="Add to favorites"
@@ -74,13 +84,13 @@ export function TurfCard({
           </span>
         </div>
         <div className="p-3.5">
-          <h3 className="truncate font-display text-[16px] font-semibold text-text">{turf.turf_name}</h3>
+          <h3 className="truncate font-display text-[16px] font-semibold text-text">{cardTitle}</h3>
           <p className="mt-0.5 flex items-center gap-1 text-[12px] text-muted">
-            <MapPin size={12} aria-hidden /> {area}
+            <MapPin size={12} aria-hidden /> {turf.turf_name} · {area}
           </p>
           <div className="mt-2 flex items-center justify-between">
             <div className="flex gap-1">
-              {turf.sport_ids.slice(0, 3).map((sid) => (
+              {(sportId ? [sportId] : turf.sport_ids.slice(0, 3)).map((sid) => (
                 <span key={sid} className="rounded-md bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted">
                   {sid.replace('s_', '').slice(0, 4)}
                 </span>

@@ -5,6 +5,7 @@ import type { Payment } from '../models/payment';
 import type { TurfSlot } from '../models/turfSlot';
 import type { PaymentMethod } from '../models/payment';
 import { hasSlotStarted } from '../../core/utils/format';
+import { cancellationPolicy } from './cancellationPolicy';
 
 export const CONVENIENCE_FEE = 30;
 export const GST_RATE = 0.18;
@@ -137,17 +138,42 @@ export const bookingRepository = {
       await delay(simulateLatency());
       const b = db.bookings.find((x) => x.booking_id === bookingId);
       if (!b) throw new Error('Booking not found');
+      if (b.booking_status !== 'confirmed' && b.booking_status !== 'pending') throw new Error('Booking cannot be cancelled');
       if (b.team_id && db.players.find((player) => player.player_id === b.player_id)?.user_id !== actorUserId) throw new Error('Only the captain can cancel this team booking');
+      const policy = cancellationPolicy(db.slots.filter((slot) => b.slot_ids.includes(slot.slot_id)));
+      if (policy === 'started') throw new Error('Cannot cancel after the slot has started');
       b.booking_status = 'cancelled';
       b.cancellation_reason = reason;
       b.slot_ids.forEach((sid) => {
         const s = db.slots.find((x) => x.slot_id === sid);
         if (s && s.slot_status === 'booked') s.slot_status = 'available';
       });
-      db.payments.filter((payment) => payment.booking_id === bookingId && payment.payment_status === 'success').forEach((payment) => { payment.payment_status = 'refunded'; });
+      if (policy === 'full-refund') {
+        db.payments.filter((payment) => payment.booking_id === bookingId && payment.payment_status === 'success').forEach((payment) => { payment.payment_status = 'refunded'; });
+      }
       persistDB();
       return enrich(b);
     })(), 8000, 'cancelBooking');
+  },
+
+  async cancelByOwner(bookingId: string, reason: string, ownerUserId: string): Promise<BookingWithDetails> {
+    return withTimeout((async () => {
+      await delay(simulateLatency());
+      if (!db.admins.some((admin) => admin.user_id === ownerUserId)) throw new Error('Only the venue owner can cancel this booking');
+      const booking = db.bookings.find((item) => item.booking_id === bookingId);
+      if (!booking) throw new Error('Booking not found');
+      if (booking.booking_status !== 'confirmed' && booking.booking_status !== 'pending') throw new Error('Booking cannot be cancelled');
+      if (cancellationPolicy(db.slots.filter((slot) => booking.slot_ids.includes(slot.slot_id))) === 'started') throw new Error('Cannot cancel after the slot has started');
+      booking.booking_status = 'cancelled';
+      booking.cancellation_reason = `Venue owner: ${reason}`;
+      booking.slot_ids.forEach((slotId) => {
+        const slot = db.slots.find((item) => item.slot_id === slotId);
+        if (slot?.slot_status === 'booked') slot.slot_status = 'available';
+      });
+      db.payments.filter((payment) => payment.booking_id === bookingId && payment.payment_status === 'success').forEach((payment) => { payment.payment_status = 'refunded'; });
+      persistDB();
+      return enrich(booking);
+    })(), 8000, 'cancelByOwner');
   },
 
   async getMyBookings(playerId: string): Promise<BookingWithDetails[]> {

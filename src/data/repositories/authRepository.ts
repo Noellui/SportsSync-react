@@ -1,7 +1,4 @@
-import { db, persistDB } from './db';
-import { DEMO_PLAYER_USER, DEMO_ADMIN_USER } from '../mock/seed';
-import { delay, simulateLatency, withTimeout } from '../../core/utils/withTimeout';
-import { randId } from '../../core/utils/withTimeout';
+import { api, clearToken, getToken, jsonBody, saveToken } from '../api/client';
 import type { User } from '../models/user';
 import type { Player } from '../models/player';
 
@@ -11,115 +8,86 @@ export interface Session {
   token: string;
 }
 
-const SESSION_KEY = 'sportssync_session';
+type ServerUser = Omit<User, 'password_hash' | 'registration_date' | 'profile_image'> & {
+  profile_image?: string | null;
+  preferred_sport?: string | null;
+  skill_level?: string | null;
+  city?: string | null;
+  bio?: string | null;
+};
 
-export interface AuthRepository {
-  login(email: string, password: string): Promise<Session>;
-  register(input: {
-    full_name: string; email: string; phone_number: string; password: string;
-    role: 'player' | 'admin'; preferred_sport?: string; city?: string;
-  }): Promise<Session>;
-  logout(): Promise<void>;
-  currentUser(): Promise<Session | null>;
-  updateProfile(userId: string, patch: Partial<Pick<User, 'full_name' | 'phone_number' | 'profile_image'>>): Promise<User>;
-  updatePlayerProfile(playerId: string, patch: Partial<Player>): Promise<Player>;
+function adaptUser(raw: ServerUser): User {
+  return {
+    ...raw,
+    profile_image: raw.profile_image ?? undefined,
+    password_hash: '',
+    registration_date: '',
+  };
 }
 
-export const authRepository: AuthRepository = {
-  async login(email, password) {
-    return withTimeout((async () => {
-      await delay(simulateLatency());
-      const user = db.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-      if (!user || user.password_hash !== password) {
-        throw new Error('Incorrect email or password');
-      }
-      if (user.account_status === 'suspended') {
-        throw new Error('This account is suspended');
-      }
-      const player = user.role === 'player'
-        ? db.players.find((p) => p.user_id === user.user_id)
-        : undefined;
-      const session: Session = { user, player, token: randId('tok') };
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-      }
-      return session;
-    })(), 8000, 'login');
+function adaptPlayer(raw: ServerUser): Player | undefined {
+  if (raw.role !== 'player') return undefined;
+  return {
+    player_id: raw.user_id,
+    user_id: raw.user_id,
+    preferred_sport: raw.preferred_sport ?? '',
+    skill_level: raw.skill_level === 'intermediate' || raw.skill_level === 'pro' ? raw.skill_level : 'beginner',
+    city: raw.city ?? '',
+    bio: raw.bio ?? '',
+  };
+}
+
+function session(raw: ServerUser, token: string): Session {
+  return { user: adaptUser(raw), player: adaptPlayer(raw), token };
+}
+
+export const authRepository = {
+  async login(email: string, password: string): Promise<Session> {
+    const result = await api<{ user: ServerUser; token: string }>('/auth/login', {
+      method: 'POST', ...jsonBody({ email, password }),
+    });
+    saveToken(result.token);
+    return session(result.user, result.token);
   },
 
-  async register(input) {
-    return withTimeout((async () => {
-      await delay(simulateLatency());
-      if (input.role === 'admin') throw new Error('The venue owner account is already set up');
-      if (db.users.some((u) => u.email.toLowerCase() === input.email.trim().toLowerCase())) {
-        throw new Error('An account with this email already exists');
-      }
-      const user: User = {
-        user_id: randId('u'),
-        full_name: input.full_name,
-        email: input.email.trim(),
-        phone_number: input.phone_number,
-        password_hash: input.password,
-        role: 'player',
-        registration_date: new Date().toISOString().slice(0, 10),
-        account_status: 'active',
-      };
-      db.users.push(user);
-      db.players.push({
-        player_id: randId('p'),
-        user_id: user.user_id,
-        preferred_sport: input.preferred_sport ?? 'Football',
-        skill_level: 'beginner',
-        city: input.city ?? 'Vadodara',
-        bio: '',
-      });
-      persistDB();
-      return { user, token: randId('tok') };
-    })(), 8000, 'register');
+  async register(input: {
+    full_name: string; email: string; phone_number: string; password: string;
+    role: 'player' | 'admin'; preferred_sport?: string; city?: string;
+  }): Promise<Session> {
+    const result = await api<{ user: ServerUser; token: string }>('/auth/register', {
+      method: 'POST', ...jsonBody({ ...input, phone_number: input.phone_number.replace(/\D/g, '').slice(-10) }),
+    });
+    return session(result.user, result.token);
   },
 
-  async logout() {
-    await delay(150);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem(SESSION_KEY);
-    }
+  async resetPassword(_email: string, _newPassword: string): Promise<void> {
+    throw new Error('Password reset by email is not available yet. Please contact the venue owner.');
   },
 
-  async currentUser() {
-    if (typeof localStorage === 'undefined') return null;
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
+  async logout(): Promise<void> {
+    try { await api<void>('/auth/logout', { method: 'POST' }); }
+    finally { clearToken(); }
+  },
+
+  async currentUser(): Promise<Session | null> {
+    const token = getToken();
+    if (!token) return null;
     try {
-      const s = JSON.parse(raw) as Session;
-      const freshUser = db.users.find((u) => u.user_id === s.user.user_id) ?? s.user;
-      const player = freshUser.role === 'player'
-        ? db.players.find((p) => p.user_id === freshUser.user_id)
-        : undefined;
-      return { user: freshUser, player, token: s.token };
+      const result = await api<{ user: ServerUser }>('/auth/me');
+      return session(result.user, token);
     } catch {
+      clearToken();
       return null;
     }
   },
 
-  async updateProfile(userId, patch) {
-    await delay(simulateLatency());
-    const user = db.users.find((u) => u.user_id === userId);
-    if (!user) throw new Error('User not found');
-    const previous = { ...user };
-    Object.assign(user, patch);
-    try { persistDB(); }
-    catch (error) { Object.assign(user, previous); throw error; }
-    return user;
+  async updateProfile(_userId: string, patch: Partial<Pick<User, 'full_name' | 'phone_number' | 'profile_image'>>): Promise<User> {
+    const result = await api<{ user: ServerUser }>('/auth/me', { method: 'PATCH', ...jsonBody(patch) });
+    return adaptUser(result.user);
   },
 
-  async updatePlayerProfile(playerId, patch) {
-    await delay(simulateLatency());
-    const p = db.players.find((x) => x.player_id === playerId);
-    if (!p) throw new Error('Player not found');
-    Object.assign(p, patch);
-    persistDB();
-    return p;
+  async updatePlayerProfile(_playerId: string, patch: Partial<Player>): Promise<Player> {
+    const result = await api<{ user: ServerUser }>('/auth/me', { method: 'PATCH', ...jsonBody(patch) });
+    return adaptPlayer(result.user)!;
   },
 };
-
-export { DEMO_PLAYER_USER, DEMO_ADMIN_USER };

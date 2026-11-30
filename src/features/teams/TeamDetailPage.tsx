@@ -5,7 +5,6 @@ import { ArrowLeft, UserPlus, Crown, CalendarCheck } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useTeam, useRespondToRequest, useSendJoinRequest, useMyBookings, useRemoveTeamMember, useUpdateTeam } from '../../data/store/hooks';
 import { useAuthStore } from '../../data/store/authStore';
-import { db } from '../../data/repositories/db';
 import { formatDateShort, inr } from '../../core/utils/format';
 import { teamShareAmount } from '../../data/repositories/bookingRepository';
 import { avatarForUser } from '../../core/utils/avatar';
@@ -16,14 +15,7 @@ import { StatusChip } from '../../core/components/StatusChip';
 import { BottomSheet } from '../../core/components/BottomSheet';
 import { EmptyState } from '../../core/components/EmptyState';
 
-const avatars: Record<string, string> = {
-  u_noel: '/images/avatar_1.jpg', u_p1: '/images/avatar_2.jpg',
-  u_p2: '/images/avatar_3.jpg', u_p3: '/images/avatar_4.jpg',
-  u_p4: '/images/avatar_1.jpg', u_p5: '/images/avatar_2.jpg', u_p6: '/images/avatar_3.jpg',
-};
-const avatarFor = (userId: string) => avatars[userId] ?? '/images/avatar_4.jpg';
-const nameFor = (userId: string) => db.users.find((u) => u.user_id === userId)?.full_name ?? 'Player';
-const skillFor = (userId: string) => db.players.find((p) => p.user_id === userId)?.skill_level ?? 'beginner';
+const profileAvatarFor = (userId?: string) => avatarForUser(userId);
 
 const teamStatusTone = { open: 'success', full: 'warning', closed: 'neutral' } as const;
 
@@ -49,6 +41,7 @@ export function TeamDetailPage() {
   if (isLoading) return <div className="space-y-4"><Skeleton className="h-48 w-full rounded-[20px]" /><Skeleton className="h-6 w-1/2" /><Skeleton className="h-40 w-full" /></div>;
   if (isError || !team) return <ErrorState message={error?.message ?? 'Team not found'} onRetry={() => refetch()} />;
 
+  const nameFor = (userId: string) => team.members.find((member) => member.user_id === userId)?.full_name ?? 'Player';
   const isMember = team.members.some((m) => m.user_id === user?.user_id);
   const isCaptain = team.captain_user_id === user?.user_id;
   const teamBookings = bookings.filter((booking) => booking.team_id === team.team_id && (booking.booking_status === 'pending' || booking.booking_status === 'confirmed'));
@@ -129,7 +122,7 @@ export function TeamDetailPage() {
         </div>}
 
         <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface/60 p-3.5">
-          <img src={avatarForUser(team.captain_user_id, db.users.find((u) => u.user_id === team.captain_user_id)?.profile_image)} alt="" className="h-11 w-11 rounded-full object-cover" />
+          <img src={profileAvatarFor(team.captain_user_id)} alt="" className="h-11 w-11 rounded-full object-cover" />
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-semibold text-text">{captainName}</p>
             <p className="text-[11.5px] text-muted">Captain · joined {formatDateShort(team.created_date)}</p>
@@ -157,13 +150,13 @@ export function TeamDetailPage() {
           <div className="space-y-2.5">
             {team.members.map((m) => (
               <div key={m.team_member_id} className="flex items-center gap-3 rounded-2xl border border-line bg-surface/50 p-3">
-                <img src={avatarFor(m.user_id)} alt="" className="h-11 w-11 rounded-full object-cover" />
+                <img src={profileAvatarFor(m.user_id)} alt="" className="h-11 w-11 rounded-full object-cover" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-semibold text-text">
                     {nameFor(m.user_id)} {m.user_id === user?.user_id && <span className="text-[11px] text-primary">(you)</span>}
                   </p>
                   <p className="text-[11.5px] text-muted">
-                    {skillFor(m.user_id)} · joined {formatDateShort(m.joined_at)}
+                    Joined {formatDateShort(m.joined_at)}
                   </p>
                 </div>
                 <StatusChip tone={m.member_role === 'captain' ? 'primary' : 'neutral'}>
@@ -181,12 +174,12 @@ export function TeamDetailPage() {
               {team.pending_requests.map((r) => (
                 <div key={r.request_id} className="rounded-2xl border border-line bg-surface/50 p-3.5">
                   <div className="flex items-center gap-3">
-                    <img src={avatarFor(db.players.find((p) => p.player_id === r.player_id)?.user_id ?? '')} alt="" className="h-11 w-11 rounded-full object-cover" />
+                    <img src={profileAvatarFor(r.player_id)} alt="" className="h-11 w-11 rounded-full object-cover" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[14px] font-semibold text-text">
-                        {db.users.find((u) => u.user_id === db.players.find((p) => p.player_id === r.player_id)?.user_id)?.full_name ?? 'Player'}
+                        {r.requester_name ?? 'Player'}
                       </p>
-                      <p className="text-[11.5px] text-muted capitalize">{skillFor(db.players.find((p) => p.player_id === r.player_id)?.user_id ?? '')}</p>
+                      <p className="text-[11.5px] text-muted capitalize">Join request</p>
                     </div>
                   </div>
                   <p className="mt-2.5 rounded-xl bg-elevated/50 px-3.5 py-2.5 text-[13px] italic text-muted">“{r.message}”</p>

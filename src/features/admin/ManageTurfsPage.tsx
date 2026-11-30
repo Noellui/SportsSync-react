@@ -13,8 +13,8 @@ import { Skeleton } from '../../core/components/Skeleton';
 import { EmptyState } from '../../core/components/EmptyState';
 import { BottomSheet } from '../../core/components/BottomSheet';
 import { ErrorState } from '../../core/components/ErrorState';
-import { TurfImagePicker } from './TurfImagePicker';
 import { queryClient } from '../../data/store/queryClient';
+import { useAuthStore } from '../../data/store/authStore';
 
 const statusTone = { active: 'success', inactive: 'warning', maintenance: 'danger' } as const;
 
@@ -41,7 +41,7 @@ export function ManageTurfsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-[24px] font-bold text-text">Manage venue</h1>
-          <p className="text-[13.5px] text-muted">Update your sports, photos, and availability</p>
+          <p className="text-[13.5px] text-muted">Update your sports and availability</p>
         </div>
       </div>
 
@@ -50,7 +50,8 @@ export function ManageTurfsPage() {
       ) : isError ? (
         <ErrorState message={error?.message} onRetry={() => refetch()} />
       ) : !turfs?.length ? (
-        <EmptyState icon={Edit} title="Venue unavailable" message="The owner venue could not be loaded." />
+        <EmptyState icon={Edit} title="No venue yet" message="Add your venue to publish sports and slots."
+          action={<PrimaryButton onClick={() => setFormOpen(true)}>Add venue</PrimaryButton>} />
       ) : (
         <div className="space-y-3">
           {turfs.map((t) => (
@@ -79,7 +80,7 @@ export function ManageTurfsPage() {
         </div>
       )}
 
-      <BottomSheet open={formOpen} onClose={closeAll} title="Edit venue" height="95%">
+      <BottomSheet open={formOpen} onClose={closeAll} title={editingId ? 'Edit venue' : 'Add venue'} height="95%">
         <TurfFormPage turfId={editingId} onSaved={closeAll} />
       </BottomSheet>
 
@@ -88,6 +89,7 @@ export function ManageTurfsPage() {
 }
 
 function TurfFormPage({ turfId, onSaved }: { turfId: string | null; onSaved: () => void }) {
+  const user = useAuthStore((state) => state.user);
   const { data: turf } = useTurf(turfId ?? '');
   const { data: allSports = [] } = useSports();
   const [form, setForm] = useState({
@@ -123,8 +125,11 @@ function TurfFormPage({ turfId, onSaved }: { turfId: string | null; onSaved: () 
   const save = async () => {
     setSaving(true);
     try {
-      if (!turfId) return;
-      await turfRepository.updateTurf(turfId, form);
+      if (turfId) await turfRepository.updateTurf(turfId, form);
+      else {
+        if (!user) throw new Error('Sign in to add a venue');
+        await turfRepository.createTurf(user.user_id, form);
+      }
       await queryClient.invalidateQueries({ queryKey: ['turfs'] });
       if (turfId) await queryClient.invalidateQueries({ queryKey: ['turf', turfId] });
       onSaved();
@@ -166,7 +171,6 @@ function TurfFormPage({ turfId, onSaved }: { turfId: string | null; onSaved: () 
           })}
         </div>
       </div>
-      <TurfImagePicker images={form.image_urls} primaryImage={form.primary_image} onChange={(images, primaryImage) => setForm(f => ({ ...f, image_urls: images, primary_image: primaryImage }))} />
       <PrimaryButton size="lg" full loading={saving} onClick={save}>Save changes</PrimaryButton>
     </div>
   );

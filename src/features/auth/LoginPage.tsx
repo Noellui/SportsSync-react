@@ -2,9 +2,8 @@ import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Mail, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Mail, Lock } from 'lucide-react';
 import { Logo } from '../../core/components/Logo';
 import { PrimaryButton } from '../../core/components/PrimaryButton';
 import { TextField } from '../../core/components/TextField';
@@ -23,8 +22,9 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
-  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema), defaultValues: { email: (location.state as { email?: string } | null)?.email ?? '' } });
+  } = useForm<LoginInput>({ resolver: zodResolver(loginSchema), mode: 'onBlur', defaultValues: { email: (location.state as { email?: string } | null)?.email ?? '' } });
 
   const onSubmit = async (data: LoginInput) => {
     setAuthError(null);
@@ -56,12 +56,12 @@ export function LoginPage() {
         {/* Top bar */}
         <div className="flex items-center justify-between">
           <Link to="/" aria-label="SportsSync welcome page"><Logo size={44} /></Link>
-          <button
-            onClick={() => toast('Support chat opens here (demo)')}
-            className="rounded-full border border-white/15 bg-surface/60 px-4 py-2 text-[12.5px] font-semibold text-text backdrop-blur-md min-h-9"
+          <Link
+            to="/"
+            className="flex min-h-9 items-center gap-1.5 rounded-full border border-white/15 bg-surface/60 px-4 py-2 text-[12.5px] font-semibold text-text backdrop-blur-md"
           >
-            Help
-          </button>
+            <ArrowLeft size={14} aria-hidden /> Back to home
+          </Link>
         </div>
 
         {/* Headline */}
@@ -100,7 +100,7 @@ export function LoginPage() {
           initial={{ opacity: 0, y: 48 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.45, duration: 0.5, ease: 'easeOut' }}
-          className="mt-auto"
+          className="mt-8 max-[700px]:mt-6"
         >
           <AnimatePresence mode="wait">
             {success ? (
@@ -162,13 +162,7 @@ export function LoginPage() {
                       />
                       Remember me
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => toast('Reset link sent (demo)')}
-                      className="font-semibold text-primary min-h-9 px-1"
-                    >
-                      Forgot password?
-                    </button>
+                    <Link to="/forgot-password" state={{ email: watch('email') }} className="flex min-h-9 items-center px-1 font-semibold text-primary">Forgot password?</Link>
                   </div>
 
                   <PrimaryButton

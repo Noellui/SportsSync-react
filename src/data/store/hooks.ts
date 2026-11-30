@@ -6,6 +6,10 @@ import { authRepository } from '../repositories/authRepository';
 import { useAuthStore } from './authStore';
 import { queryClient } from './queryClient';
 import type { Player } from '../models/player';
+import { api } from '../api/client';
+import type { Sport } from '../models/sport';
+import type { ApiBooking, ApiTurf } from '../api/types';
+import { adaptBooking } from '../api/bookingAdapter';
 
 // ---- Turfs ----
 export function useTurfs(q?: TurfQuery) {
@@ -35,8 +39,8 @@ export function useSports() {
   return useQuery({
     queryKey: ['sports'],
     queryFn: async () => {
-      const { db } = await import('../repositories/db');
-      return db.sports;
+      const result = await api<{ sports: Sport[] }>('/turfs/sports');
+      return result.sports;
     },
     staleTime: Infinity,
   });
@@ -47,7 +51,14 @@ export function useMyBookings() {
   const player = useAuthStore((s) => s.player);
   return useQuery({
     queryKey: ['myBookings', player?.player_id],
-    queryFn: () => bookingRepository.getMyBookings(player!.player_id),
+    queryFn: async () => {
+      const [bookings, turfs, sports] = await Promise.all([
+        api<{ bookings: ApiBooking[] }>('/bookings'),
+        api<{ turfs: ApiTurf[] }>('/turfs'),
+        api<{ sports: Sport[] }>('/turfs/sports'),
+      ]);
+      return bookings.bookings.map((booking) => adaptBooking(booking, turfs.turfs, sports.sports));
+    },
     enabled: !!player,
   });
 }
@@ -55,7 +66,14 @@ export function useMyBookings() {
 export function useAllBookings() {
   return useQuery({
     queryKey: ['allBookings'],
-    queryFn: () => bookingRepository.getAllBookings(),
+    queryFn: async () => {
+      const [bookings, turfs, sports] = await Promise.all([
+        api<{ bookings: ApiBooking[] }>('/bookings'),
+        api<{ turfs: ApiTurf[] }>('/turfs/owned'),
+        api<{ sports: Sport[] }>('/turfs/sports'),
+      ]);
+      return bookings.bookings.map((booking) => adaptBooking(booking, turfs.turfs, sports.sports));
+    },
   });
 }
 

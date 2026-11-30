@@ -18,7 +18,7 @@ const now = new Date();
 
 export const DEMO_PLAYER_USER: User = {
   user_id: 'u_noel',
-  full_name: 'Noel Louis',
+  full_name: 'Noel',
   email: 'noellouis2005@gmail.com',
   phone_number: '+91 98765 43210',
   password_hash: '12345',
@@ -41,12 +41,12 @@ export const DEMO_ADMIN_USER: User = {
 const extraPlayerData: Array<{
   name: string; email: string; sport: string; skill: 'beginner' | 'intermediate' | 'pro'; bio: string;
 }> = [
-  { name: 'Aarav Patel', email: 'aarav.p@example.com', sport: 'Football', skill: 'pro', bio: 'Defender. Hard tackler, faster kicker.' },
-  { name: 'Ishita Rao', email: 'ishita.r@example.com', sport: 'Badminton', skill: 'intermediate', bio: 'Weekend smash queen.' },
-  { name: 'Kabir Shah', email: 'kabir.s@example.com', sport: 'Cricket', skill: 'beginner', bio: 'Learning the art of cover drive.' },
-  { name: 'Meera Joshi', email: 'meera.j@example.com', sport: 'Basketball', skill: 'pro', bio: 'Point guard. Loves fast break.' },
-  { name: 'Rohan Mehta', email: 'rohan.m@example.com', sport: 'Tennis', skill: 'intermediate', bio: 'Baseline grinder.' },
-  { name: 'Sana Khan', email: 'sana.k@example.com', sport: 'Pickleball', skill: 'beginner', bio: 'New to the game, loving it.' },
+  { name: 'Mann', email: 'mann@example.com', sport: 'Football', skill: 'pro', bio: 'Defender. Hard tackler, faster kicker.' },
+  { name: 'Sakshi', email: 'sakshi@example.com', sport: 'Badminton', skill: 'intermediate', bio: 'Weekend badminton player.' },
+  { name: 'Prachi', email: 'prachi@example.com', sport: 'Cricket', skill: 'beginner', bio: 'Learning the art of the cover drive.' },
+  { name: 'Louis', email: 'louis@example.com', sport: 'Basketball', skill: 'pro', bio: 'Point guard who loves a fast break.' },
+  { name: 'Joel', email: 'joel@example.com', sport: 'Tennis', skill: 'intermediate', bio: 'Baseline player, always ready for a match.' },
+  { name: 'Alan', email: 'alan@example.com', sport: 'Pickleball', skill: 'beginner', bio: 'New to the game and enjoying it.' },
 ];
 
 export const extraUsers: User[] = extraPlayerData.map((p, i) => ({

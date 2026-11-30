@@ -112,7 +112,7 @@ export function ProfilePage() {
 
         <button
           onClick={() => setConfirmLogout(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-[20px] border border-danger/30 bg-danger/10 px-4 py-3.5 text-[14px] font-semibold text-danger"
+          className="mx-auto flex min-h-11 w-fit min-w-[180px] max-w-full items-center justify-center gap-2 rounded-[20px] border border-danger/30 bg-danger/10 px-5 py-2.5 text-[14px] font-semibold text-danger"
         >
           <LogOut size={18} aria-hidden />
           Log out

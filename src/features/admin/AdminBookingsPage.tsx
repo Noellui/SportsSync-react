@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { toast } from 'sonner';
 import { CalendarDays, Search, Filter, X } from 'lucide-react';
 import { useAllBookings } from '../../data/store/hooks';
 import { inr, formatDateLong, formatTime } from '../../core/utils/format';
@@ -7,6 +8,10 @@ import { StatusChip, bookingTone } from '../../core/components/StatusChip';
 import { Skeleton } from '../../core/components/Skeleton';
 import { EmptyState } from '../../core/components/EmptyState';
 import { ErrorState } from '../../core/components/ErrorState';
+import { PrimaryButton } from '../../core/components/PrimaryButton';
+import { useAuthStore } from '../../data/store/authStore';
+import { api, jsonBody } from '../../data/api/client';
+import { cancellationPolicy } from '../../data/repositories/cancellationPolicy';
 
 type StatusFilter = 'all' | 'confirmed' | 'pending' | 'cancelled' | 'completed';
 type DateFilter = 'all' | 'today' | 'week' | 'month';
@@ -15,6 +20,8 @@ export function AdminBookingsPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const [query, setQuery] = useState('');
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const user = useAuthStore((state) => state.user);
 
   const { data: bookings = [], isLoading, isError, refetch, error } = useAllBookings();
 
@@ -103,6 +110,20 @@ export function AdminBookingsPage() {
               </div>
               {b.cancellation_reason && (
                 <p className="mt-2 text-[12px] text-danger">Cancelled: {b.cancellation_reason}</p>
+              )}
+              {(b.booking_status === 'confirmed' || b.booking_status === 'pending') && cancellationPolicy(b.slots) !== 'started' && (
+                <PrimaryButton variant="danger" className="mt-3" loading={cancellingId === b.booking_id} onClick={async () => {
+                  if (!user || !window.confirm('Cancel this booking as the venue owner? Any eligible refunds will be queued by the backend.')) return;
+                  setCancellingId(b.booking_id);
+                  try {
+                    await api(`/bookings/${encodeURIComponent(b.booking_id)}/cancel`, {
+                      method: 'POST', ...jsonBody({ reason: 'Venue unavailable' }),
+                    });
+                    await refetch();
+                    toast.success('Booking cancelled. Check refund status separately.');
+                  } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not cancel booking'); }
+                  finally { setCancellingId(null); }
+                }}>Cancel and refund</PrimaryButton>
               )}
             </GlassCard>
           ))}

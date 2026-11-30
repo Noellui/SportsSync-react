@@ -13,15 +13,13 @@ import { StatusChip } from '../../core/components/StatusChip';
 import { BottomSheet } from '../../core/components/BottomSheet';
 import { toast } from 'sonner';
 import type { TeamWithExtras } from '../../data/repositories/teamRepository';
-import { db } from '../../data/repositories/db';
 import { avatarForUser } from '../../core/utils/avatar';
 
 const teamStatusTone = { open: 'success', full: 'warning', closed: 'neutral' } as const;
 
 export function TeamCard({ team, onJoin, onView, viewerUserId }: { team: TeamWithExtras; onJoin: () => void; onView?: () => void; viewerUserId?: string }) {
   const shown = team.members.slice(0, 4);
-  const captain = db.users.find((user) => user.user_id === team.captain_user_id);
-  const captainPlayer = db.players.find((player) => player.user_id === team.captain_user_id);
+  const captain = team.members.find((member) => member.user_id === team.captain_user_id);
   const pct = Math.min(100, Math.round((team.member_count / team.required_players) * 100));
 
   return (
@@ -38,10 +36,10 @@ export function TeamCard({ team, onJoin, onView, viewerUserId }: { team: TeamWit
       </div>
 
       <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-elevated/55 p-2.5">
-        <img src={avatarForUser(team.captain_user_id, captain?.profile_image)} alt={`${captain?.full_name ?? 'Player'}, team captain`} className="h-9 w-9 rounded-full object-cover" />
+        <img src={avatarForUser(team.captain_user_id)} alt={`${captain?.full_name ?? 'Player'}, team captain`} className="h-9 w-9 rounded-full object-cover" />
         <div className="min-w-0">
           <p className="truncate text-[12.5px] font-semibold text-text">{captain?.full_name ?? 'Player'}</p>
-          <p className="text-[11px] text-muted">Captain · {captainPlayer?.skill_level ?? 'Player'}</p>
+          <p className="text-[11px] text-muted">Team captain</p>
         </div>
       </div>
 
@@ -50,7 +48,7 @@ export function TeamCard({ team, onJoin, onView, viewerUserId }: { team: TeamWit
           {shown.map((m) => (
             <img
               key={m.team_member_id}
-              src={avatarForUser(m.user_id, db.users.find((user) => user.user_id === m.user_id)?.profile_image)}
+              src={avatarForUser(m.user_id)}
               alt=""
               className="h-8 w-8 rounded-full border-2 border-surface object-cover"
             />
@@ -68,7 +66,7 @@ export function TeamCard({ team, onJoin, onView, viewerUserId }: { team: TeamWit
         <div className="h-full rounded-full bg-primary-gradient" style={{ width: `${pct}%` }} />
       </div>
 
-      <button type="button" onClick={onView} className="mt-3 w-full rounded-xl border border-line px-3 py-2 text-[12.5px] font-semibold text-text min-h-10">
+      <button type="button" onClick={onView} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl border border-line px-4 py-2 text-[12.5px] font-semibold text-text">
         {viewerUserId === team.captain_user_id ? 'Manage team' : 'View team details'}
       </button>
       {team.team_status === 'open' && viewerUserId !== team.captain_user_id && !team.members.some((member) => member.user_id === viewerUserId) && (

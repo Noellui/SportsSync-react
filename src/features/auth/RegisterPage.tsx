@@ -4,32 +4,32 @@ import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, User, Mail, Phone, Lock } from 'lucide-react';
-import { clsx } from 'clsx';
 import { Logo } from '../../core/components/Logo';
 import { PrimaryButton } from '../../core/components/PrimaryButton';
 import { TextField } from '../../core/components/TextField';
 import { registerSchema, type RegisterInput } from '../../core/utils/validators';
-import { useRegister } from '../../data/store/hooks';
-import { db } from '../../data/repositories/db';
-
-const sports = db.sports.map((s) => s.sport_name);
+import { useRegister, useSports } from '../../data/store/hooks';
 
 export function RegisterPage() {
   const navigate = useNavigate();
   const registerMutation = useRegister();
+  const { data: sports = [], isFetching, isError, refetch } = useSports();
+  const hasSports = sports.length > 0;
+  let sportPlaceholder = 'Select a sport';
+  if (!hasSports) {
+    sportPlaceholder = isFetching ? 'Loading sports…' : 'No sports available';
+    if (isError && !isFetching) sportPlaceholder = 'Could not load sports';
+  }
 
   const {
     register: reg,
     handleSubmit,
-    setValue,
-    watch,
     formState: { errors },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { role: 'player' },
+    mode: 'onBlur',
+    defaultValues: { role: 'player', preferred_sport: '' },
   });
-
-  const preferred = watch('preferred_sport');
 
   const onSubmit = async (data: RegisterInput) => {
     try {
@@ -66,33 +66,44 @@ export function RegisterPage() {
           <p className="mt-1 text-[14px] text-muted">Join Manjalpur Sports as a player.</p>
 
           <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
-            <TextField label="Full name" id="full_name" placeholder="Noel Louis" icon={User} error={errors.full_name?.message} {...reg('full_name')} />
-            <TextField label="Email" id="email" type="email" placeholder="you@example.com" icon={Mail} error={errors.email?.message} {...reg('email')} />
-            <TextField label="Phone" id="phone_number" type="tel" placeholder="+91 98765 43210" icon={Phone} error={errors.phone_number?.message} {...reg('phone_number')} />
-            <TextField label="Password" id="password" type="password" placeholder="Min 4 characters" icon={Lock} showPasswordToggle error={errors.password?.message} {...reg('password')} />
-            <TextField label="Confirm password" id="confirm_password" type="password" placeholder="Repeat password" icon={Lock} showPasswordToggle error={errors.confirm_password?.message} {...reg('confirm_password')} />
+            <TextField label="Full name" id="full_name" autoComplete="name" placeholder="Your name" icon={User} error={errors.full_name?.message} {...reg('full_name')} />
+            <TextField label="Email" id="email" type="email" autoComplete="email" placeholder="you@example.com" icon={Mail} error={errors.email?.message} {...reg('email')} />
+            <TextField label="Phone" id="phone_number" type="tel" autoComplete="tel" placeholder="+91 98765 43210" icon={Phone} error={errors.phone_number?.message} {...reg('phone_number')} />
+            <TextField label="Password" id="password" type="password" autoComplete="new-password" placeholder="At least 8 characters" icon={Lock} showPasswordToggle error={errors.password?.message} {...reg('password')} />
+            <TextField label="Confirm password" id="confirm_password" type="password" autoComplete="new-password" placeholder="Repeat password" icon={Lock} showPasswordToggle error={errors.confirm_password?.message} {...reg('confirm_password')} />
 
-              <div className="space-y-3">
-                <p className="text-[12.5px] font-medium text-muted">Preferred sport</p>
-                <div className="flex flex-wrap gap-2">
-                  {sports.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setValue('preferred_sport', s)}
-                      className={clsx(
-                        'rounded-full border px-3.5 py-2 text-[12.5px] font-semibold min-h-9',
-                        preferred === s ? 'border-primary bg-primary/15 text-primary' : 'border-line bg-elevated/50 text-muted',
-                      )}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-                <TextField label="City" id="city" placeholder="Vadodara" {...reg('city')} />
-              </div>
+            <div>
+              <label htmlFor="preferred_sport" className="mb-1.5 block text-[12.5px] font-medium text-muted">
+                Preferred sport
+              </label>
+              <select
+                id="preferred_sport"
+                {...reg('preferred_sport')}
+                required
+                disabled={!hasSports}
+                aria-invalid={!!errors.preferred_sport}
+                aria-describedby={errors.preferred_sport ? 'preferred_sport-error' : undefined}
+                className="h-12 w-full rounded-2xl border border-line bg-elevated px-4 text-[15px] text-text focus:outline-none focus:ring-[1.5px] focus:ring-primary disabled:text-muted aria-invalid:border-danger/60"
+              >
+                <option value="" disabled>{sportPlaceholder}</option>
+                {sports.map((sport) => (
+                  <option key={sport.sport_id} value={sport.sport_name}>{sport.sport_name}</option>
+                ))}
+              </select>
+              {errors.preferred_sport && (
+                <p id="preferred_sport-error" role="alert" className="mt-1.5 text-[12.5px] text-danger">
+                  {errors.preferred_sport.message}
+                </p>
+              )}
+              {!hasSports && !isFetching && (
+                <button type="button" onClick={() => void refetch()} className="min-h-11 text-[13px] font-semibold text-primary">
+                  Retry
+                </button>
+              )}
+            </div>
+            <TextField label="City" id="city" autoComplete="address-level2" placeholder="Vadodara" error={errors.city?.message} {...reg('city')} />
 
-            <PrimaryButton type="submit" size="lg" full loading={registerMutation.isPending}>
+            <PrimaryButton type="submit" size="lg" full disabled={!hasSports} loading={registerMutation.isPending}>
               Create account
             </PrimaryButton>
           </form>

@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import { AuthHydrator, RequireAuth, GuestOnly, AuthGate } from './guards';
 import { LoginPage } from '../../features/auth/LoginPage';
 import { RegisterPage } from '../../features/auth/RegisterPage';
+import { ForgotPasswordPage } from '../../features/auth/ForgotPasswordPage';
 import { PlayerShell } from '../../features/home/PlayerShell';
 import { HomePage } from '../../features/home/HomePage';
 import { TurfListPage } from '../../features/turf/TurfListPage';
@@ -30,6 +31,7 @@ export const appRouter = createBrowserRouter([
     children: [
   { path: '/login', element: <GuestOnly><LoginPage /></GuestOnly> },
   { path: '/register', element: <GuestOnly><RegisterPage /></GuestOnly> },
+  { path: '/forgot-password', element: <GuestOnly><ForgotPasswordPage /></GuestOnly> },
 
   {
     element: <RequireAuth />,

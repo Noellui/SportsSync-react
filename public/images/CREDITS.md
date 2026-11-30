@@ -17,7 +17,3 @@ All photos are free to use (Unsplash License — https://unsplash.com/license), 
 | sport_badminton.jpg | https://images.unsplash.com/photo-1626224583764-f87db24ac4ea |
 | sport_tennis.jpg | https://images.unsplash.com/photo-1554068865-24cecd4e34b8 |
 | sport_pickleball.jpg | https://images.unsplash.com/photo-1554068865-24cecd4e34b8 |
-| avatar_1.jpg | https://images.unsplash.com/photo-1500648767791-00dcc994a43e |
-| avatar_2.jpg | https://images.unsplash.com/photo-1494790108377-be9c29b29330 |
-| avatar_3.jpg | https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d |
-| avatar_4.jpg | https://images.unsplash.com/photo-1438761681033-6461ffad8d80 |

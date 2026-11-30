@@ -8,14 +8,16 @@ import { useAuthStore } from '../../data/store/authStore';
  */
 export function AuthHydrator({ children }: { children: React.ReactNode }) {
   const setAuth = useAuthStore((s) => s.setAuth);
+  const clearAuth = useAuthStore((s) => s.clearAuth);
   useEffect(() => {
     let cancelled = false;
     authRepository.currentUser().then((session) => {
       if (cancelled) return;
       if (session) setAuth(session.user, session.player ?? null);
+      else clearAuth();
     });
     return () => { cancelled = true; };
-  }, [setAuth]);
+  }, [setAuth, clearAuth]);
   return <>{children}</>;
 }
 
@@ -47,15 +49,17 @@ export function GuestOnly({ children }: { children: React.ReactNode }) {
 export function AuthGate() {
   const [ready, setReady] = useState(false);
   const setAuth = useAuthStore((s) => s.setAuth);
+  const clearAuth = useAuthStore((s) => s.clearAuth);
   useEffect(() => {
     let cancelled = false;
     authRepository.currentUser().then((session) => {
       if (cancelled) return;
       if (session) setAuth(session.user, session.player ?? null);
+      else clearAuth();
       setReady(true);
-    }).catch(() => { if (!cancelled) setReady(true); });
+    }).catch(() => { if (!cancelled) { clearAuth(); setReady(true); } });
     return () => { cancelled = true; };
-  }, [setAuth]);
+  }, [setAuth, clearAuth]);
   if (!ready) return null;
   return <Outlet />;
 }

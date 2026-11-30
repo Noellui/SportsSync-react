@@ -1,27 +1,37 @@
 import { z } from 'zod';
 
 export const loginSchema = z.object({
-  email: z.string().email('Enter a valid email'),
-  password: z.string().min(4, 'Password must be at least 4 characters'),
+  email: z.string().trim().email('Enter a valid email'),
+  password: z.string().min(1, 'Enter your password'),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
 export const registerSchema = z
   .object({
-    full_name: z.string().min(2, 'Name is required'),
-    email: z.string().email('Enter a valid email'),
-    phone_number: z.string().min(8, 'Enter a valid phone number'),
-    password: z.string().min(4, 'Password must be at least 4 characters'),
-    confirm_password: z.string(),
-    role: z.enum(['player', 'admin']),
-    preferred_sport: z.string().optional(),
-    city: z.string().optional(),
+    full_name: z.string().trim().min(2, 'Enter your full name'),
+    email: z.string().trim().email('Enter a valid email'),
+    phone_number: z.string().trim().refine((value) => /^(?:\+91)?[6-9]\d{9}$/.test(value.replace(/[\s-]/g, '')), 'Enter a valid 10-digit Indian phone number'),
+    password: z.string().min(8, 'Password must be at least 8 characters'),
+    confirm_password: z.string().min(1, 'Confirm your password'),
+    role: z.literal('player'),
+    preferred_sport: z.string().min(1, 'Pick a sport'),
+    city: z.string().trim().min(2, 'Enter your city'),
   })
   .refine((d) => d.password === d.confirm_password, {
     message: 'Passwords do not match',
     path: ['confirm_password'],
   });
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email('Enter a valid email'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  confirm_password: z.string().min(1, 'Confirm your new password'),
+}).refine((data) => data.password === data.confirm_password, {
+  message: 'Passwords do not match',
+  path: ['confirm_password'],
+});
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
 export const createTeamSchema = z.object({
   team_name: z.string().min(3, 'Team name is too short'),

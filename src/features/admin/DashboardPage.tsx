@@ -5,6 +5,7 @@ import { useAuthStore } from '../../data/store/authStore';
 import { inr } from '../../core/utils/format';
 import { GlassCard } from '../../core/components/GlassCard';
 import { StatusChip, bookingTone } from '../../core/components/StatusChip';
+import { revenueBarHeight } from './revenueChart';
 
 function StatCard({ icon: Icon, label, value, change, color }: { icon: typeof TrendingUp; label: string; value: string | number; change?: string; color: string }) {
   return (
@@ -41,9 +42,7 @@ export function DashboardPage() {
     .filter((b) => b.slots[0]?.slot_date >= weekAgo && b.booking_status === 'confirmed')
     .reduce((sum, b) => sum + b.booking_amount, 0);
   const activeTurfs = turfs.filter((t) => t.turf_status === 'active').length;
-  const totalSlots = turfs.reduce((sum, t) => sum + (t.sport_ids.length * 17 * 7), 0);
   const bookedSlots = bookings.filter((b) => b.booking_status === 'confirmed').reduce((sum, b) => sum + b.slot_ids.length, 0);
-  const occupancy = totalSlots > 0 ? Math.round((bookedSlots / totalSlots) * 100) : 0;
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const weekData = days.map((_, i) => {
     const d = new Date(weekStart);
@@ -66,20 +65,20 @@ export function DashboardPage() {
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={CalendarCheck} label="Today's bookings" value={todaysBookings} change="+12% vs yesterday" color="#B6FF3B" />
-        <StatCard icon={DollarSign} label="Revenue this week" value={inr(weeklyRevenue)} change="+8% vs last week" color="#2EE6A6" />
+        <StatCard icon={CalendarCheck} label="Today's bookings" value={todaysBookings} color="#B6FF3B" />
+        <StatCard icon={DollarSign} label="Confirmed booking value this week" value={inr(weeklyRevenue)} color="#2EE6A6" />
         <StatCard icon={Building2} label="Active venue" value={activeTurfs} change={turfs.length > activeTurfs ? `${turfs.length - activeTurfs} inactive` : undefined} color="#3DDC84" />
-        <StatCard icon={CalendarCheck} label="Occupancy" value={`${occupancy}%`} color="#FFB84D" />
+        <StatCard icon={CalendarCheck} label="Booked slots" value={bookedSlots} color="#FFB84D" />
       </div>
 
       {/* Weekly revenue bar chart (hand-drawn SVG) */}
       <GlassCard className="p-5">
-        <p className="mb-4 font-display text-[17px] font-semibold text-text">Revenue (last 7 days)</p>
+        <p className="mb-4 font-display text-[17px] font-semibold text-text">Confirmed booking value this week</p>
         <div className="h-48 flex items-end justify-around gap-1 px-2">
           {weekData.map((rev, i) => (
-            <div key={i} className="flex flex-col items-center gap-2 w-full max-w-[56px]">
-              <div className="w-full" style={{ height: `${(rev / maxRev) * 280}px` }}>
-                <div className="h-full w-full rounded-t-[6px] bg-primary-gradient relative" style={{ boxShadow: '0 -4px 20px -4px rgba(182,255,59,0.4)' }}>
+            <div key={i} className="flex h-full flex-col items-center justify-end gap-2 w-full max-w-[56px]">
+              <div className="flex h-36 w-full items-end justify-center">
+                <div className="relative w-full rounded-t-[6px] bg-primary-gradient" style={{ height: revenueBarHeight(rev, maxRev), boxShadow: rev > 0 ? '0 -4px 20px -4px rgba(182,255,59,0.4)' : undefined }}>
                   <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-semibold text-text whitespace-nowrap">{inr(rev)}</span>
                 </div>
               </div>
